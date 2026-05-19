@@ -1,0 +1,375 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Currency and cryptocurrency converter API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: rates
+    description: Currency and crypto rate operations
+  - name: convert
+    description: Conversion operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /rates/fiat:
+    get:
+      operationId: getFiatRates
+      tags: [rates]
+      summary: Get fiat currency rates
+      description: Returns real-time exchange rates for all supported fiat currencies relative to USD
+      responses:
+        "200":
+          description: Current fiat rates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FiatRatesResponse"
+        "500":
+          description: Error fetching rates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /rates/crypto:
+    get:
+      operationId: getCryptoRates
+      tags: [rates]
+      summary: Get cryptocurrency rates
+      description: Returns real-time prices for top cryptocurrencies in USD
+      responses:
+        "200":
+          description: Current crypto rates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CryptoRatesResponse"
+        "500":
+          description: Error fetching rates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /convert/fiat:
+    get:
+      operationId: convertFiat
+      tags: [convert]
+      summary: Convert between fiat currencies
+      description: Converts an amount from one fiat currency to another
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Source currency code (e.g. USD)
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Target currency code (e.g. IDR)
+        - name: amount
+          in: query
+          required: true
+          schema:
+            type: number
+          description: Amount to convert
+      responses:
+        "200":
+          description: Conversion result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversionResult"
+        "400":
+          description: Invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Error converting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /convert/crypto:
+    get:
+      operationId: convertCrypto
+      tags: [convert]
+      summary: Convert cryptocurrency to fiat or another crypto
+      description: Converts an amount of cryptocurrency to a fiat currency or another crypto
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Source crypto symbol (e.g. BTC)
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Target currency code (fiat or crypto, e.g. USD, ETH)
+        - name: amount
+          in: query
+          required: true
+          schema:
+            type: number
+          description: Amount to convert
+      responses:
+        "200":
+          description: Conversion result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversionResult"
+        "400":
+          description: Invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Error converting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /rates/all:
+    get:
+      operationId: getAllRates
+      tags: [rates]
+      summary: Get all rates summary
+      description: Returns a combined summary of all fiat and crypto rates for the dashboard
+      responses:
+        "200":
+          description: All rates summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AllRatesResponse"
+        "500":
+          description: Error fetching rates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /rates/chart:
+    get:
+      operationId: getCryptoChart
+      tags: [rates]
+      summary: Get historical price chart data for a cryptocurrency
+      description: Returns OHLC/price history for a given coin and time range
+      parameters:
+        - name: coinId
+          in: query
+          required: true
+          schema:
+            type: string
+          description: CoinGecko coin ID (e.g. bitcoin, ethereum)
+        - name: days
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Number of days: 1, 5, 30, 365, 1825, or max"
+      responses:
+        "200":
+          description: Historical price data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CryptoChartResponse"
+        "400":
+          description: Invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Error fetching chart data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    CurrencyInfo:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        country:
+          type: string
+        flag:
+          type: string
+        rate:
+          type: number
+        symbol:
+          type: string
+      required:
+        - code
+        - name
+        - country
+        - flag
+        - rate
+        - symbol
+
+    FiatRatesResponse:
+      type: object
+      properties:
+        base:
+          type: string
+        timestamp:
+          type: string
+        currencies:
+          type: array
+          items:
+            $ref: "#/components/schemas/CurrencyInfo"
+      required:
+        - base
+        - timestamp
+        - currencies
+
+    CryptoInfo:
+      type: object
+      properties:
+        id:
+          type: string
+        symbol:
+          type: string
+        name:
+          type: string
+        priceUsd:
+          type: number
+        change24h:
+          type: number
+        marketCap:
+          type: ["number", "null"]
+        image:
+          type: string
+      required:
+        - id
+        - symbol
+        - name
+        - priceUsd
+        - change24h
+        - image
+
+    CryptoRatesResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+        coins:
+          type: array
+          items:
+            $ref: "#/components/schemas/CryptoInfo"
+      required:
+        - timestamp
+        - coins
+
+    ConversionResult:
+      type: object
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+        amount:
+          type: number
+        result:
+          type: number
+        rate:
+          type: number
+        timestamp:
+          type: string
+      required:
+        - from
+        - to
+        - amount
+        - result
+        - rate
+        - timestamp
+
+    AllRatesResponse:
+      type: object
+      properties:
+        fiat:
+          $ref: "#/components/schemas/FiatRatesResponse"
+        crypto:
+          $ref: "#/components/schemas/CryptoRatesResponse"
+      required:
+        - fiat
+        - crypto
+
+    ChartPoint:
+      type: object
+      properties:
+        timestamp:
+          type: number
+        price:
+          type: number
+      required:
+        - timestamp
+        - price
+
+    CryptoChartResponse:
+      type: object
+      properties:
+        coinId:
+          type: string
+        days:
+          type: string
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChartPoint"
+      required:
+        - coinId
+        - days
+        - points
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
